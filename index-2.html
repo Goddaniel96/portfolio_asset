@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OKX TRADE</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#000000;
+  --bg2:#0a0a0a;
+  --bg3:#121212;
+  --border:#1f1f1f;
+  --border2:#2a2a2a;
+  --accent:#c6f135;
+  --accent2:#9acd20;
+  --blue:#4a9eff;
+  --green:#00c97a;
+  --red:#ff4b5a;
+  --text:#e0e8f5;
+  --muted:#666666;
+  --mono:'Space Mono',monospace;
+  --sans:'Rajdhani',sans-serif;
+  --display:'Orbitron',sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow-x:hidden}
+body{display:flex;flex-direction:column}
+
+/* Scanline overlay */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.015) 2px,rgba(255,255,255,.015) 4px);
+  pointer-events:none;z-index:9999
+}
+
+/* NAV */
+nav{
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;flex-shrink:0;
+}
+.logo{
+  font-family:var(--display);font-size:15px;font-weight:900;
+  letter-spacing:4px;color:var(--accent);
+  text-shadow:0 0 20px rgba(198,241,53,.4);
+}
+.logo span{color:#fff}
+.nav-tabs{display:flex;gap:2px}
+.nav-tab{
+  background:transparent;border:none;
+  font-family:var(--sans);font-size:14px;font-weight:600;
+  color:var(--muted);padding:8px 16px;border-radius:6px;
+  cursor:pointer;transition:all .2s;letter-spacing:1px;
+}
+.nav-tab.active{background:rgba(198,241,53,.1);color:var(--accent)}
+.nav-tab:hover:not(.active){color:var(--text)}
+.nav-right{display:flex;align-items:center;gap:16px}
+.live-badge{
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:11px;color:var(--green);
+  background:rgba(0,201,122,.08);border:1px solid rgba(0,201,122,.2);
+  padding:4px 10px;border-radius:4px;
+}
+.live-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,201,122,.4)}50%{opacity:.7;box-shadow:0 0 0 4px rgba(0,201,122,0)}}
+.wallet-btn{
+  background:var(--accent);color:#000;font-family:var(--sans);
+  font-size:13px;font-weight:700;padding:7px 16px;border:none;
+  border-radius:6px;cursor:pointer;letter-spacing:1px;
+  transition:all .2s;
+}
+.wallet-btn:hover{background:var(--accent2);transform:translateY(-1px)}
+
+/* PAGES */
+.page{display:none;flex:1;overflow-y:auto;padding:20px 24px}
+.page.active{display:block}
+
+/* DASHBOARD */
+.portfolio-header{
+  background:linear-gradient(135deg,#1a1a1a 0%,#252525 100%);
+  border:1px solid var(--border2);border-radius:12px;
+  padding:24px 28px;margin-bottom:20px;position:relative;overflow:hidden;
+}
+.portfolio-header::before{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:200px;height:200px;
+  background:radial-gradient(circle,rgba(198,241,53,.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+.ph-top{display:flex;justify-content:space-between;align-items:flex-start}
+.ph-label{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.ph-value{
+  font-family:var(--mono);font-size:40px;font-weight:700;color:#fff;
+  text-shadow:0 0 30px rgba(255,255,255,.1);
+}
+.ph-value .cur{font-size:22px;color:var(--accent)}
+.pnl-row{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+.pnl-badge{
+  font-family:var(--mono);font-size:12px;padding:4px 12px;border-radius:4px;
+}
+.pnl-pos{background:rgba(0,201,122,.12);color:var(--green);border:1px solid rgba(0,201,122,.25)}
+.pnl-neg{background:rgba(255,75,90,.12);color:var(--red);border:1px solid rgba(255,75,90,.25)}
+.pnl-lbl{font-size:11px;color:var(--muted);align-self:center}
+
+.ph-right{text-align:right}
+.action-btns{display:flex;gap:8px;justify-content:flex-end}
+.act-btn{
+  font-family:var(--sans);font-size:13px;font-weight:600;
+  padding:8px 18px;border-radius:8px;cursor:pointer;
+  letter-spacing:1px;transition:all .2s;border:none;
+}
+.act-buy{background:var(--accent);color:#000}
+.act-buy:hover{background:var(--accent2)}
+.act-sell{background:rgba(255,75,90,.15);color:var(--red);border:1px solid rgba(255,75,90,.3)}
+.act-sell:hover{background:rgba(255,75,90,.25)}
+
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat-card{
+  background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px;
+  transition:border-color .2s;
+}
+.stat-card:hover{border-color:var(--border2)}
+.sc-label{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.sc-value{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--text)}
+.sc-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.sc-sub.green{color:var(--green)}
+.sc-sub.red{color:var(--red)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+
+.card{
+  background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:18px;
+}
+.card-title{
+  font-size:11px;letter-spacing:2px;color:var(--muted);
+  text-transform:uppercase;margin-bottom:14px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+
+/* Assets */
+.asset-row{
+  display:flex;align-items:center;gap:12px;padding:10px 0;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.asset-row:last-child{border-bottom:none}
+.asset-icon{
+  width:34px;height:34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;font-family:var(--mono);flex-shrink:0;
+}
+.asset-info{flex:1;min-width:0}
+.asset-name{font-size:14px;font-weight:600;color:var(--text)}
+.asset-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.asset-vals{text-align:right}
+.asset-usd{font-family:var(--mono);font-size:13px;color:var(--text)}
+.asset-chg{font-family:var(--mono);font-size:11px;margin-top:2px}
+
+/* Tab Group */
+.tab-group{display:flex;gap:4px}
+.tab-btn{
+  background:transparent;border:1px solid var(--border);
+  color:var(--muted);font-family:var(--mono);font-size:10px;
+  padding:3px 10px;border-radius:4px;cursor:pointer;letter-spacing:1px;transition:all .2s;
+}
+.tab-btn.active{background:#1f1f1f;border-color:#404040;color:var(--blue)}
+.tab-btn:hover:not(.active){border-color:var(--border2);color:var(--text)}
+
+/* HISTORY PAGE */
+.history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.page-title{font-family:var(--display);font-size:18px;font-weight:700;color:var(--accent);letter-spacing:2px}
+
+.summary-banner{
+  background:linear-gradient(135deg,#1a1a1a,#252525);
+  border:1px solid var(--border2);border-radius:12px;
+  padding:20px 24px;margin-bottom:20px;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:20px;
+}
+.sb-label{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.sb-val{font-family:var(--mono);font-size:22px;font-weight:700}
+.sb-val.green{color:var(--green)}
+.sb-val.red{color:var(--red)}
+.sb-val.white{color:#fff}
+
+.filter-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.filter-select{
+  background:var(--bg3);border:1px solid var(--border);color:var(--text);
+  font-family:var(--sans);font-size:13px;padding:7px 12px;
+  border-radius:6px;cursor:pointer;outline:none;
+}
+.filter-select:focus{border-color:var(--accent)}
+
+.trades-table{width:100%;border-collapse:collapse}
+.trades-table th{
+  font-size:10px;letter-spacing:2px;color:var(--muted);
+  text-transform:uppercase;padding:8px 12px;text-align:left;
+  border-bottom:1px solid var(--border);
+}
+.trades-table td{
+  padding:12px 12px;border-bottom:1px solid rgba(255,255,255,.05);
+  font-size:13px;vertical-align:middle;
+}
+.trades-table tr:hover td{background:rgba(255,255,255,.03)}
+.trades-table tr:last-child td{border-bottom:none}
+
+.side-buy{color:var(--green);font-family:var(--mono);font-size:11px;font-weight:700;
+  background:rgba(0,201,122,.1);padding:3px 8px;border-radius:3px;border:1px solid rgba(0,201,122,.2)}
+.side-sell{color:var(--red);font-family:var(--mono);font-size:11px;font-weight:700;
+  background:rgba(255,75,90,.1);padding:3px 8px;border-radius:3px;border:1px solid rgba(255,75,90,.2)}
+
+.pnl-cell{font-family:var(--mono);font-size:13px;font-weight:700}
+.pnl-cell.pos{color:var(--green)}
+.pnl-cell.neg{color:var(--red)}
+
+.pnl-bar{width:60px;height:4px;background:#1f1f1f;border-radius:2px;margin-top:4px}
+.pnl-fill{height:100%;border-radius:2px}
+
+/* AI CHAT BOT */
+.ai-header{
+  background:linear-gradient(135deg,rgba(198,241,53,.05),rgba(74,158,255,.05));
+  border:1px solid rgba(198,241,53,.2);border-radius:12px;
+  padding:20px 24px;margin-bottom:20px;display:flex;align-items:center;gap:16px;
+}
+.ai-icon{
+  width:50px;height:50px;border-radius:12px;
+  background:linear-gradient(135deg,rgba(198,241,53,.2),rgba(74,158,255,.1));
+  border:1px solid rgba(198,241,53,.3);
+  display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;
+}
+.ai-intro{}
+.ai-name{font-family:var(--display);font-size:16px;font-weight:700;color:var(--accent);letter-spacing:2px}
+.ai-desc{font-size:13px;color:var(--muted);margin-top:4px}
+
+.chat-container{
+  background:var(--bg3);border:1px solid var(--border);border-radius:12px;
+  display:flex;flex-direction:column;height:520px;
+}
+.chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.chat-messages::-webkit-scrollbar{width:4px}
+.chat-messages::-webkit-scrollbar-track{background:transparent}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.msg{display:flex;gap:10px;align-items:flex-start;max-width:85%}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-avatar{
+  width:32px;height:32px;border-radius:8px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:14px;
+}
+.ai-avatar{background:linear-gradient(135deg,rgba(198,241,53,.2),rgba(74,158,255,.15));border:1px solid rgba(198,241,53,.25)}
+.user-avatar{background:rgba(74,158,255,.15);border:1px solid rgba(74,158,255,.25)}
+.msg-bubble{
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.6;
+}
+.msg.user .msg-bubble{background:rgba(74,158,255,.08);border-color:rgba(74,158,255,.2)}
+.msg-bubble strong{color:var(--accent);font-weight:700}
+.msg-bubble .signal{
+  display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;
+  font-family:var(--mono);font-weight:700;
+}
+.signal-buy{background:rgba(0,201,122,.15);color:var(--green);border:1px solid rgba(0,201,122,.3)}
+.signal-sell{background:rgba(255,75,90,.15);color:var(--red);border:1px solid rgba(255,75,90,.3)}
+.signal-hold{background:rgba(198,241,53,.1);color:var(--accent);border:1px solid rgba(198,241,53,.25)}
+
+.chat-input-area{
+  border-top:1px solid var(--border);padding:14px 16px;
+  display:flex;gap:10px;align-items:center;
+}
+.quick-btns{display:flex;gap:6px;margin-bottom:10px;padding:0 16px;flex-wrap:wrap}
+.quick-btn{
+  background:rgba(198,241,53,.06);border:1px solid rgba(198,241,53,.15);
+  color:var(--accent);font-family:var(--sans);font-size:12px;font-weight:600;
+  padding:5px 12px;border-radius:20px;cursor:pointer;transition:all .2s;
+  white-space:nowrap;
+}
+.quick-btn:hover{background:rgba(198,241,53,.12);border-color:rgba(198,241,53,.3)}
+
+.chat-input{
+  flex:1;background:rgba(255,255,255,.04);border:1px solid var(--border);
+  color:var(--text);font-family:var(--sans);font-size:14px;
+  padding:10px 14px;border-radius:8px;outline:none;resize:none;
+  transition:border-color .2s;
+}
+.chat-input:focus{border-color:rgba(198,241,53,.4)}
+.chat-input::placeholder{color:var(--muted)}
+.send-btn{
+  background:var(--accent);color:#000;border:none;
+  font-family:var(--sans);font-size:14px;font-weight:700;
+  padding:10px 18px;border-radius:8px;cursor:pointer;transition:all .2s;
+  flex-shrink:0;
+}
+.send-btn:hover{background:var(--accent2)}
+.send-btn:disabled{opacity:.5;cursor:not-allowed}
+
+.typing-indicator{display:flex;gap:4px;align-items:center;padding:4px 0}
+.typing-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:typing .8s infinite}
+.typing-dot:nth-child(2){animation-delay:.2s}
+.typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes typing{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* CHART */
+.chart-section{
+  background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+  padding:16px;margin-bottom:20px;
+}
+.chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.chart-title{font-size:12px;font-weight:600;color:var(--blue);letter-spacing:1.5px}
+
+/* Responsive */
+@media(max-width:768px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .grid-2{grid-template-columns:1fr}
+  .summary-banner{grid-template-columns:repeat(2,1fr)}
+  nav{padding:0 16px}
+  .page{padding:16px}
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">OKX<span style="color:var(--accent)">●</span>TRADE</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('history')">P&amp;L History</button>
+    <button class="nav-tab" onclick="showPage('ai')">AI Chat Bot</button>
+  </div>
+  <div class="nav-right">
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <button class="wallet-btn">+ Deposit</button>
+  </div>
+</nav>
+
+<!-- DASHBOARD PAGE -->
+<div id="page-dashboard" class="page active">
+  <div class="portfolio-header">
+    <div class="ph-top">
+      <div class="ph-left">
+        <div class="ph-label">TOTAL PORTFOLIO VALUE</div>
+        <div class="ph-value"><span class="cur">$</span>54,672.18</div>
+        <div class="pnl-row">
+          <span class="pnl-badge pnl-pos">+$12,418.30</span>
+          <span class="pnl-badge pnl-pos">+17.3%</span>
+          <span class="pnl-lbl">All-time PnL</span>
+        </div>
+      </div>
+      <div class="ph-right">
+        <div class="action-btns">
+          <button class="act-btn act-buy">⬆ BUY</button>
+          <button class="act-btn act-sell">⬇ SELL</button>
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:var(--muted);text-align:right">Last updated: Just now</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="sc-label">Spot Balance</div>
+      <div class="sc-value">$62,810</div>
+      <div class="sc-sub green">74.6% of portfolio</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-label">Futures Margin</div>
+      <div class="sc-value">$18,320</div>
+      <div class="sc-sub green">Open PnL: +$1,240</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-label">Earn / Yield</div>
+      <div class="sc-value">$3,107</div>
+      <div class="sc-sub">APY avg: 6.8%</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-label">Win Rate (30d)</div>
+      <div class="sc-value">68.4%</div>
+      <div class="sc-sub green">↑ from 61.2%</div>
+    </div>
+  </div>
+
+  <div class="chart-section">
+    <div class="chart-header">
+      <div class="chart-title">PORTFOLIO PERFORMANCE</div>
+      <div class="tab-group">
+        <button class="tab-btn" onclick="switchTab(this,'1D')">1D</button>
+        <button class="tab-btn active" onclick="switchTab(this,'1W')">1W</button>
+        <button class="tab-btn" onclick="switchTab(this,'1M')">1M</button>
+        <button class="tab-btn" onclick="switchTab(this,'3M')">3M</button>
+      </div>
+    </div>
+    <div class="mini-chart-container">
+      <canvas id="perfChart"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">HOLDINGS <span style="font-size:10px">5 assets</span></div>
+      <div class="asset-row">
+        <div class="asset-icon" style="background:rgba(247,147,26,.15);color:#f7931a">BTC</div>
+        <div class="asset-info"><div class="asset-name">Bitcoin</div><div class="asset-sub">BTC · Spot · 52%</div></div>
+        <div class="asset-vals"><div class="asset-usd">$43,799</div><div class="asset-chg up">+3.21%</div></div>
+      </div>
+      <div class="asset-row">
+        <div class="asset-icon" style="background:rgba(98,126,234,.15);color:#627eea">ETH</div>
+        <div class="asset-info"><div class="asset-name">Ethereum</div><div class="asset-sub">ETH · Spot · 23%</div></div>
+        <div class="asset-vals"><div class="asset-usd">$19,374</div><div class="asset-chg up">+1.87%</div></div>
+      </div>
+      <div class="asset-row">
+        <div class="asset-icon" style="background:rgba(0,209,229,.12);color:#00d1e5">SOL</div>
+        <div class="asset-info"><div class="asset-name">Solana</div><div class="asset-sub">SOL · Spot · 12%</div></div>
+        <div class="asset-vals"><div class="asset-usd">$10,108</div><div class="asset-chg down">-2.14%</div></div>
+      </div>
+      <div class="asset-row">
+        <div class="asset-icon" style="background:rgba(74,158,255,.12);color:#4a9eff">USDT</div>
+        <div class="asset-info"><div class="asset-name">Tether USD</div><div class="asset-sub">USDT · Stable · 9%</div></div>
+        <div class="asset-vals"><div class="asset-usd">$7,584</div><div class="asset-chg" style="color:var(--muted)">+0.01%</div></div>
+      </div>
+      <div class="asset-row">
+        <div class="asset-icon" style="background:rgba(243,186,47,.12);color:#f3ba2f">BNB</div>
+        <div class="asset-info"><div class="asset-name">BNB</div><div class="asset-sub">BNB · Spot · 4%</div></div>
+        <div class="asset-vals"><div class="asset-usd">$3,372</div><div class="asset-chg up">+0.94%</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">RECENT TRADES</div>
+      <div id="recent-trades"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY PAGE -->
+<div id="page-history" class="page">
+  <div class="history-header">
+    <div class="page-title">P&amp;L History</div>
+    <div class="filter-row">
+      <select class="filter-select" id="filter-asset" onchange="renderHistory()">
+        <option value="all">All Coins</option>
+        <option value="BTC">BTC</option>
+        <option value="ETH">ETH</option>
+        <option value="SOL">SOL</option>
+        <option value="BNB">BNB</option>
+      </select>
+      <select class="filter-select" id="filter-period" onchange="renderHistory()">
+        <option value="all">All Time</option>
+        <option value="7">Last 7 Days</option>
+        <option value="30">Last 30 Days</option>
+        <option value="90">Last 3 Months</option>
+      </select>
+      <select class="filter-select" id="filter-result" onchange="renderHistory()">
+        <option value="all">Profit + Loss</option>
+        <option value="profit">Profit Only</option>
+        <option value="loss">Loss Only</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="summary-banner" id="summary-banner"></div>
+
+  <div class="chart-section">
+    <div class="chart-header">
+      <div class="chart-title">CUMULATIVE P&amp;L CHART</div>
+    </div>
+    <div class="mini-chart-container">
+      <canvas id="pnlChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:0">
+    <div class="card-title">All Trades <span id="trade-count" style="color:var(--muted)"></span></div>
+    <div style="overflow-x:auto">
+      <table class="trades-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Pair</th>
+            <th>Side</th>
+            <th>Open Price</th>
+            <th>Close Price</th>
+            <th>Qty</th>
+            <th>PnL</th>
+            <th>%</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="history-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- AI CHAT BOT PAGE -->
+<div id="page-ai" class="page">
+  <div class="ai-header">
+    <div class="ai-icon">🤖</div>
+    <div class="ai-intro">
+      <div class="ai-name">OKX AI CHAT BOT</div>
+      <div class="ai-desc">Market Analysis · Strategy Recommendations · Trend Prediction · Maximize Your Profit</div>
+    </div>
+  </div>
+
+  <div class="chat-container">
+    <div class="chat-messages" id="chat-messages"></div>
+    <div class="quick-btns">
+      <button class="quick-btn" onclick="quickAsk('Analyze BTC right now: should I buy or sell?')">📊 Analyze BTC</button>
+      <button class="quick-btn" onclick="quickAsk('Recommend the best strategy for my portfolio')">💡 Portfolio Strategy</button>
+      <button class="quick-btn" onclick="quickAsk('Why is SOL losing? Should I cut loss?')">❓ SOL Loss Analysis</button>
+      <button class="quick-btn" onclick="quickAsk('What is good risk management?')">🛡 Risk Management</button>
+      <button class="quick-btn" onclick="quickAsk('Give me entry point and target for ETH')">🎯 ETH Entry & Target</button>
+    </div>
+    <div class="chat-input-area">
+      <textarea id="chat-input" class="chat-input" rows="1" placeholder="Ask about trading, coin analysis, or get advice..." onkeydown="handleKey(event)"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ NAVIGATION ============
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const tabs = document.querySelectorAll('.nav-tab');
+  tabs[['dashboard','history','ai'].indexOf(name)].classList.add('active');
+}
+
+// ============ DASHBOARD CHART ============
+const datasets={
+  '1D':[81200,81800,80900,82100,83000,82400,83800,84237],
+  '1W':[71000,74200,72800,76500,79300,81200,83100,84237],
+  '1M':[68000,70500,72000,73800,71200,75600,79000,84237],
+  '3M':[52000,58000,63000,61000,67000,72000,78000,84237],
+};
+const labelMap={
+  '1D':['06:00','09:00','12:00','15:00','18:00','21:00','00:00','Now'],
+  '1W':['Mon','Tue','Wed','Thu','Fri','Sat','Sun','Now'],
+  '1M':['W1','W2','W3','W4','W5','W6','W7','W8'],
+  '3M':['Jan','Feb','Mar','Apr','May','Jun','Jul','Now'],
+};
+const ctx=document.getElementById('perfChart').getContext('2d');
+const grad=ctx.createLinearGradient(0,0,0,180);
+grad.addColorStop(0,'rgba(198,241,53,.25)');
+grad.addColorStop(1,'rgba(198,241,53,0)');
+const perfChart=new Chart(ctx,{
+  type:'line',
+  data:{labels:labelMap['1W'],datasets:[{
+    data:datasets['1W'],
+    borderColor:'#c6f135',borderWidth:2,
+    backgroundColor:grad,fill:true,tension:.4,
+    pointRadius:0,pointHoverRadius:5,
+    pointHoverBackgroundColor:'#c6f135',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2,
+  }]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{
+      mode:'index',intersect:false,
+      backgroundColor:'#0d1525',borderColor:'#2a4a80',borderWidth:1,
+      titleColor:'#c6f135',bodyColor:'#e0e8f5',
+      callbacks:{label:c=>'$'+c.parsed.y.toLocaleString()}
+    }},
+    scales:{
+      x:{grid:{color:'rgba(26,38,64,.4)'},ticks:{color:'#3a5a8a',font:{family:'Space Mono',size:10}}},
+      y:{grid:{color:'rgba(26,38,64,.4)'},ticks:{color:'#3a5a8a',font:{family:'Space Mono',size:10},callback:v=>'$'+(v/1000).toFixed(0)+'K'},position:'right'}
+    }
+  }
+});
+function switchTab(btn,key){
+  document.querySelectorAll('#page-dashboard .tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  perfChart.data.labels=labelMap[key];
+  perfChart.data.datasets[0].data=datasets[key];
+  perfChart.update();
+}
+
+// ============ RECENT TRADES ============
+const recentTrades=[
+  {side:'BUY',pair:'BTC/USDT',time:'2 hours ago',pnl:'+$842'},
+  {side:'SELL',pair:'ETH/USDT',time:'5 hours ago',pnl:'-$124'},
+  {side:'BUY',pair:'SOL/USDT',time:'1 day ago',pnl:'+$218'},
+  {side:'SELL',pair:'BNB/USDT',time:'1 day ago',pnl:'+$56'},
+  {side:'BUY',pair:'BTC/USDT',time:'2 days ago',pnl:'+$1,240'},
+];
+const rtEl=document.getElementById('recent-trades');
+recentTrades.forEach(t=>{
+  const isPos=t.pnl.startsWith('+');
+  rtEl.innerHTML+=`<div class="asset-row">
+    <span class="${t.side==='BUY'?'side-buy':'side-sell'}">${t.side}</span>
+    <div class="asset-info"><div class="asset-name">${t.pair}</div><div class="asset-sub">${t.time}</div></div>
+    <div class="pnl-cell ${isPos?'pos':'neg'}">${t.pnl}</div>
+  </div>`;
+});
+
+// ============ TRADE HISTORY DATA ============
+const allTrades=[
+  {date:'2026-04-14',asset:'BTC',pair:'BTC/USDT',side:'BUY',open:82100,close:84412,qty:0.12,pnl:277.44,pct:3.38},
+  {date:'2026-04-13',asset:'ETH',pair:'ETH/USDT',side:'SELL',open:3200,close:3124,qty:2.5,pnl:-190,pct:-2.375},
+  {date:'2026-04-12',asset:'SOL',pair:'SOL/USDT',side:'BUY',open:151,close:148.3,qty:30,pnl:-81,pct:-1.79},
+  {date:'2026-04-11',asset:'BTC',pair:'BTC/USDT',side:'BUY',open:79800,close:82100,qty:0.08,pnl:184,pct:2.88},
+  {date:'2026-04-10',asset:'BNB',pair:'BNB/USDT',side:'SELL',open:598,close:612.4,qty:3,pnl:43.2,pct:2.41},
+  {date:'2026-04-09',asset:'ETH',pair:'ETH/USDT',side:'BUY',open:3050,close:3200,qty:1.5,pnl:225,pct:4.92},
+  {date:'2026-04-08',asset:'BTC',pair:'BTC/USDT',side:'BUY',open:78000,close:80200,qty:0.05,pnl:110,pct:2.82},
+  {date:'2026-04-07',asset:'SOL',pair:'SOL/USDT',side:'BUY',open:142,close:151,qty:20,pnl:180,pct:6.34},
+  {date:'2026-04-06',asset:'ETH',pair:'ETH/USDT',side:'SELL',open:3180,close:3050,qty:1.0,pnl:-130,pct:-4.09},
+  {date:'2026-04-05',asset:'BTC',pair:'BTC/USDT',side:'BUY',open:76500,close:78000,qty:0.1,pnl:150,pct:1.96},
+  {date:'2026-04-04',asset:'BNB',pair:'BNB/USDT',side:'BUY',open:575,close:598,qty:5,pnl:115,pct:4.0},
+  {date:'2026-04-03',asset:'SOL',pair:'SOL/USDT',side:'SELL',open:145,close:142,qty:15,pnl:-45,pct:-2.07},
+  {date:'2026-04-02',asset:'ETH',pair:'ETH/USDT',side:'BUY',open:2980,close:3180,qty:2.0,pnl:400,pct:6.71},
+  {date:'2026-04-01',asset:'BTC',pair:'BTC/USDT',side:'BUY',open:74200,close:76500,qty:0.15,pnl:345,pct:3.1},
+  {date:'2026-03-31',asset:'BNB',pair:'BNB/USDT',side:'SELL',open:610,close:575,qty:4,pnl:-140,pct:-5.74},
+  {date:'2026-03-30',asset:'BTC',pair:'BTC/USDT',side:'BUY',open:72000,close:74200,qty:0.2,pnl:440,pct:3.06},
+  {date:'2026-03-28',asset:'ETH',pair:'ETH/USDT',side:'BUY',open:2850,close:2980,qty:3.0,pnl:390,pct:4.56},
+  {date:'2026-03-25',asset:'SOL',pair:'SOL/USDT',side:'BUY',open:128,close:145,qty:25,pnl:425,pct:13.28},
+  {date:'2026-03-20',asset:'BTC',pair:'BTC/USDT',side:'SELL',open:68000,close:72000,qty:0.05,pnl:200,pct:5.88},
+  {date:'2026-03-15',asset:'ETH',pair:'ETH/USDT',side:'BUY',open:2650,close:2850,qty:2.0,pnl:400,pct:7.55},
+];
+
+// ============ RENDER HISTORY ============
+let pnlChartInstance=null;
+function renderHistory(){
+  const asset=document.getElementById('filter-asset').value;
+  const period=document.getElementById('filter-period').value;
+  const result=document.getElementById('filter-result').value;
+  const cutoff=period==='all'?null:new Date(Date.now()-parseInt(period)*86400000);
+  
+  const filtered=allTrades.filter(t=>{
+    if(asset!=='all'&&t.asset!==asset)return false;
+    if(cutoff&&new Date(t.date)<cutoff)return false;
+    if(result==='profit'&&t.pnl<=0)return false;
+    if(result==='loss'&&t.pnl>=0)return false;
+    return true;
+  });
+
+  document.getElementById('trade-count').textContent=filtered.length+' รายการ';
+
+  const totalPnl=filtered.reduce((s,t)=>s+t.pnl,0);
+  const wins=filtered.filter(t=>t.pnl>0);
+  const losses=filtered.filter(t=>t.pnl<0);
+  const winRate=filtered.length>0?((wins.length/filtered.length)*100).toFixed(1):0;
+  const bestTrade=filtered.length>0?Math.max(...filtered.map(t=>t.pnl)):0;
+  
+  document.getElementById('summary-banner').innerHTML=`
+    <div class="sb-item"><div class="sb-label">Net P&L</div><div class="sb-val ${totalPnl>=0?'green':'red'}">${totalPnl>=0?'+':''}$${totalPnl.toFixed(2)}</div></div>
+    <div class="sb-item"><div class="sb-label">Win Rate</div><div class="sb-val ${winRate>=50?'green':'red'}">${winRate}%</div></div>
+    <div class="sb-item"><div class="sb-label">Best Trade</div><div class="sb-val green">+$${bestTrade.toFixed(2)}</div></div>
+    <div class="sb-item"><div class="sb-label">จำนวน Trade</div><div class="sb-val white">${wins.length}W / ${losses.length}L</div></div>
+  `;
+
+  const tbody=document.getElementById('history-tbody');
+  tbody.innerHTML='';
+  filtered.forEach(t=>{
+    const isPos=t.pnl>0;
+    const maxPnl=Math.max(...allTrades.map(x=>Math.abs(x.pnl)));
+    const barW=Math.abs(t.pnl)/maxPnl*100;
+    tbody.innerHTML+=`<tr>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${t.date}</td>
+      <td style="font-weight:600">${t.pair}</td>
+      <td><span class="${t.side==='BUY'?'side-buy':'side-sell'}">${t.side}</span></td>
+      <td style="font-family:var(--mono);font-size:12px">$${t.open.toLocaleString()}</td>
+      <td style="font-family:var(--mono);font-size:12px">$${t.close.toLocaleString()}</td>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">${t.qty}</td>
+      <td><div class="pnl-cell ${isPos?'pos':'neg'}">${isPos?'+':''}$${t.pnl.toFixed(2)}</div>
+          <div class="pnl-bar"><div class="pnl-fill" style="width:${barW}%;background:${isPos?'var(--green)':'var(--red)'}"></div></div></td>
+      <td class="pnl-cell ${isPos?'pos':'neg'}">${isPos?'+':''}${t.pct.toFixed(2)}%</td>
+      <td><span style="font-size:11px;padding:3px 8px;border-radius:3px;${isPos?'background:rgba(0,201,122,.1);color:var(--green);border:1px solid rgba(0,201,122,.2)':'background:rgba(255,75,90,.1);color:var(--red);border:1px solid rgba(255,75,90,.2)'}">${isPos?'กำไร':'ขาดทุน'}</span></td>
+    </tr>`;
+  });
+
+  // P&L Cumulative chart
+  const sorted=[...filtered].sort((a,b)=>a.date.localeCompare(b.date));
+  let cum=0; const cumData=sorted.map(t=>{cum+=t.pnl;return cum;});
+  const dates=sorted.map(t=>t.date.slice(5));
+  if(pnlChartInstance)pnlChartInstance.destroy();
+  const pctx=document.getElementById('pnlChart').getContext('2d');
+  const pgrad=pctx.createLinearGradient(0,0,0,180);
+  pgrad.addColorStop(0,totalPnl>=0?'rgba(0,201,122,.25)':'rgba(255,75,90,.25)');
+  pgrad.addColorStop(1,totalPnl>=0?'rgba(0,201,122,0)':'rgba(255,75,90,0)');
+  pnlChartInstance=new Chart(pctx,{
+    type:'line',
+    data:{labels:dates,datasets:[{
+      data:cumData,
+      borderColor:totalPnl>=0?'#00c97a':'#ff4b5a',borderWidth:2,
+      backgroundColor:pgrad,fill:true,tension:.4,
+      pointRadius:2,pointBackgroundColor:totalPnl>=0?'#00c97a':'#ff4b5a',
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{
+        backgroundColor:'#0d1525',borderColor:'#2a4a80',borderWidth:1,
+        titleColor:'#c6f135',bodyColor:'#e0e8f5',
+        callbacks:{label:c=>'P&L: $'+c.parsed.y.toFixed(2)}
+      }},
+      scales:{
+        x:{grid:{color:'rgba(26,38,64,.4)'},ticks:{color:'#3a5a8a',font:{family:'Space Mono',size:9},maxRotation:45}},
+        y:{grid:{color:'rgba(26,38,64,.4)'},ticks:{color:'#3a5a8a',font:{family:'Space Mono',size:10},callback:v=>'$'+v.toFixed(0)},position:'right'}
+      }
+    }
+  });
+}
+renderHistory();
+
+// ============ AI CHAT BOT ============
+const SYSTEM_PROMPT=`You are OKX AI Chat Bot, a professional cryptocurrency trading expert.
+User's portfolio:
+- BTC: 0.519 BTC ($43,799) +3.21% today
+- ETH: 6.201 ETH ($19,374) +1.87% today  
+- SOL: 68.15 SOL ($10,108) -2.14% today
+- USDT: $7,584 (Stablecoin)
+- BNB: 5.506 BNB ($3,372) +0.94% today
+- Total Portfolio: $84,237 (Note: Dashboard shows $54,672 — use the displayed value)
+- All-time PnL: +$12,418 (+17.3%)
+- 30-day Win Rate: 68.4%
+
+Always respond in English. Give clear, useful advice with proper reasoning.
+Use signals: BUY / SELL / HOLD
+Provide Entry Point, Stop Loss, Take Profit when appropriate.
+Analyze based on Trend, Volume, Momentum, RSI, Support/Resistance.
+Always remind about Risk Management.
+Do not say you can't access real-time data — analyze based on available information and state it is strategic analysis.`;
+
+const chatMessages=document.getElementById('chat-messages');
+const chatInput=document.getElementById('chat-input');
+const sendBtn=document.getElementById('send-btn');
+let conversation=[];
+
+function addMsg(role,content){
+  const isUser=role==='user';
+  const div=document.createElement('div');
+  div.className='msg'+(isUser?' user':'');
+  div.innerHTML=`<div class="msg-avatar ${isUser?'user-avatar':'ai-avatar'}">${isUser?'👤':'🤖'}</div>
+    <div class="msg-bubble">${content}</div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop=chatMessages.scrollHeight;
+}
+
+function addTyping(){
+  const div=document.createElement('div');
+  div.className='msg';div.id='typing';
+  div.innerHTML=`<div class="msg-avatar ai-avatar">🤖</div>
+    <div class="msg-bubble"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop=chatMessages.scrollHeight;
+  return div;
+}
+
+function formatAIResponse(text){
+  return text
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\b(BUY)\b/g,'<span class="signal signal-buy">BUY</span>')
+    .replace(/\b(SELL)\b/g,'<span class="signal signal-sell">SELL</span>')
+    .replace(/\b(HOLD)\b/g,'<span class="signal signal-hold">HOLD</span>')
+    .replace(/\n/g,'<br>');
+}
+
+async function sendMessage(){
+  const text=chatInput.value.trim();
+  if(!text) return;
+  chatInput.value='';
+  sendBtn.disabled=true;
+  addMsg('user',text);
+  conversation.push({role:'user',content:text});
+  const typingEl=addTyping();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:SYSTEM_PROMPT,
+        messages:conversation
+      })
+    });
+    const data=await res.json();
+    typingEl.remove();
+    const reply=data.content.map(c=>c.text||'').join('');
+    conversation.push({role:'assistant',content:reply});
+    addMsg('assistant',formatAIResponse(reply));
+  }catch(e){
+    typingEl.remove();
+    addMsg('assistant','⚠️ Connection error. Please try again.');
+  }
+  sendBtn.disabled=false;
+}
+
+function quickAsk(q){chatInput.value=q;sendMessage()}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}}
+
+// Welcome message
+addMsg('assistant',formatAIResponse(`Hello! I am **OKX AI Chat Bot** 🚀
+
+Quick portfolio analysis:
+
+📊 **Total Portfolio $54,672** | All-time PnL +$12,418 (+17.3%) — Great performance!
+
+⚡ **Today's Signals:**
+• BTC: HOLD — Uptrend still supported  
+• ETH: BUY on dip — Good momentum  
+• SOL: HOLD — Watching support above $150
+
+💡 **Quick Tip:** Your 68.4% win rate is solid! 
+Always set Stop Loss at 2-3% on every position to protect profits.
+
+Ask me anything about trading, coin analysis, strategies, or entry points 👇`));
+
+renderHistory(); // Initial render
+</script>
+</body>
+</html>
